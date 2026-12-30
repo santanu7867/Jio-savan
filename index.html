@@ -82,7 +82,7 @@ songs.forEach(song=>{
 const title=song.song||song.title||song.name||"Unknown Song";
 const singer=song.singers||song.primary_artists||song.artist||"Unknown Artist";
 const image=song.image||song.image_url||"";
-const url=song.url||song.download_url||"";
+const url=song.media_url||song.url||song.download_url||"";
 
 const card=document.createElement("div");
 card.className="song";
