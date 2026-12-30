@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JioSaavn Music Player</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101018;color:white;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:700px;margin:auto}
+h1{text-align:center;color:#22d3a6}
+input,button{padding:14px;border:0;border-radius:9px;font-size:15px}
+input{width:100%;margin:8px 0;background:#252532;color:white}
+button{background:#22d3a6;color:#101018;font-weight:bold;cursor:pointer}
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0}
+#status{text-align:center;color:#aaa;margin:18px}
+.song{background:#222230;padding:12px;margin:12px 0;border-radius:12px;display:flex;gap:12px;align-items:center}
+.song img{width:65px;height:65px;border-radius:8px;object-fit:cover}
+.song-info{flex:1;min-width:0}
+.song-info p{color:#aaa;font-size:13px}
+.song button{padding:10px}
+audio{width:100%;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎵 JioSaavn Music</h1>
+<p>Search your favourite songs</p>
+
+<label>API Server URL</label>
+<input id="api" placeholder="Enter your API server URL">
+
+<div class="search">
+<input id="query" placeholder="Song name, singer...">
+<button onclick="searchSongs()">Search</button>
+</div>
+
+<div id="status"></div>
+<div id="results"></div>
+
+<h3 id="now">Select a song to play</h3>
+<audio id="player" controls></audio>
+</div>
+
+<script>
+const apiInput=document.getElementById("api");
+apiInput.value=localStorage.getItem("jiosaavn_api")||"";
+
+apiInput.addEventListener("change",()=>{
+localStorage.setItem("jiosaavn_api",apiInput.value.trim());
+});
+
+async function searchSongs(){
+const api=apiInput.value.trim().replace(/\/+$/,"");
+const query=document.getElementById("query").value.trim();
+const results=document.getElementById("results");
+const status=document.getElementById("status");
+
+if(!api){status.textContent="Please enter API server URL";return;}
+if(!query){status.textContent="Please enter a song name";return;}
+
+status.textContent="Searching...";
+results.innerHTML="";
+
+try{
+const response=await fetch(api+"/result/?query="+encodeURIComponent(query));
+if(!response.ok)throw new Error("API error: "+response.status);
+
+const data=await response.json();
+const songs=Array.isArray(data)?data:(data.data||data.results||[]);
+
+if(!songs.length){
+status.textContent="No songs found.";
+return;
+}
+
+status.textContent=songs.length+" results found";
+
+songs.forEach(song=>{
+const title=song.song||song.title||song.name||"Unknown Song";
+const singer=song.singers||song.primary_artists||song.artist||"Unknown Artist";
+const image=song.image||song.image_url||"";
+const url=song.url||song.download_url||"";
+
+const card=document.createElement("div");
+card.className="song";
+
+const img=document.createElement("img");
+img.src=image;
+img.alt="Album";
+img.onerror=()=>img.style.display="none";
+
+const info=document.createElement("div");
+info.className="song-info";
+
+const name=document.createElement("strong");
+name.textContent=title;
+
+const artist=document.createElement("p");
+artist.textContent=singer;
+
+info.append(name,artist);
+
+const play=document.createElement("button");
+play.textContent="▶ Play";
+play.disabled=!url;
+play.onclick=()=>{
+document.getElementById("player").src=url;
+document.getElementById("player").play();
+document.getElementById("now").textContent="Playing: "+title;
+};
+
+card.append(img,info,play);
+results.append(card);
+});
+
+}catch(error){
+status.textContent="Error: "+error.message+". Check API URL or server.";
+}
+}
+</script>
+</body>
+</html>
